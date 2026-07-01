@@ -1,0 +1,11 @@
+import { Outlet } from 'react-router-dom'
+import CarHeader from './CarHeader'
+
+export default function Layout() {
+  return (
+    <div className='min-h-screen bg-brand-cream'>
+      <CarHeader />
+      <Outlet />
+    </div>
+  )
+}
