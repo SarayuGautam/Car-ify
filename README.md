@@ -189,7 +189,7 @@ useEffect(() => {
 
 Yaha `availableCars` dependency array ma cha. Jaba booking garda kunai car rented huncha, `availableCars` ghatcha, ani useEffect re-run huncha ra browser tab ko title update huncha.
 
-** Movie Scene Metaphor : useEffect with cleanup (`return`):**
+**Movie Scene Metaphor : useEffect with cleanup (`return`):**
 
 ```jsx
 useEffect(() => {
@@ -403,6 +403,8 @@ Data parent bata child ma props ko rupma tala pass huncha.
 
 Child le callback call garera event mathi pathaucha.
 
+---
+
 ### 11. Prop Drilling
 
 Prop drilling tyo bela huncha jaba props lai dherai intermediate components bata pass garnu parchha, tara tyo components lai tyo data aafai chahindaina.
@@ -501,7 +503,7 @@ export default function Layout() {
 
 ---
 
-### 17. Key Takeaways
+### 14. Key Takeaways
 
 1. **React = Components + State + Props.** App component le state rakhcha, props tala pathaucha, events mathi aaucha.
 2. **Data flows down, events flow up.** Yo pattern le data flow predictable ra debuggable banaucha.
