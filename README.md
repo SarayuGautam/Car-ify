@@ -622,7 +622,7 @@ Request -> Route -> Middleware -> Controller -> Model -> MongoDB
                               Response (+ cookie set/clear huna sakcha)
 ```
 
-MVC le code chhutyaucha. Route le path hercha, controller le flow hercha, model le database hercha. Pachi feature thapda kun file chalaune bhanera sajilo thaha huncha.
+MVC le code chhutyaucha. Route le path hercha, controller le flow hercha, model le database hercha. Pachi feature thapda kun file chalaune bhanera sajilo gari thaha huncha.
 
 ---
 
@@ -649,7 +649,7 @@ const carSchema = new mongoose.Schema({
 await mongoose.connect(process.env.MONGODB_URI)
 ```
 
-Schema le document ko shape fix garcha. `required`, `trim`, `unique` jasta rules Mongoose le enforce garcha. Galat data database ma jana bata jachauchha.
+Schema le document ko shape fix garcha. `required`, `trim`, `unique` jasta rules Mongoose le enforce garcha. Galat data database ma jana bata rokcha.
 
 ---
 
@@ -736,7 +736,7 @@ jwt.sign({ _id: user._id, isAdmin: user.isAdmin }, process.env.JWT_SECRET, {
 })
 ```
 
-Password har request ma pathaaunu pardaina. Ek choti login pachi cookie bascha. Frontend le token haatle header ma thapnu pani pardaina.
+Password har request ma pathaaunu pardaina. Ek choti login pachi cookie  ma token bascha. Tei token backend le check garcha.
 
 ---
 
@@ -760,13 +760,13 @@ Login ma compare:
 const isValid = await bcrypt.compare(password, registeredUser.password)
 ```
 
-Hash euta one-way transform ho. Database leak bhaye pani original password seedhai dekhidaina. Login garda plain password ra hash compare garchhau, hash reverse gardainau.
+Hash euta one-way transform ho. Database leak bhaye pani original password seedhai dekhidaina. Login garda plain password ra hash compare garchhau.
 
 ---
 
 ### 30. Input Validation (express-validator)
 
-Client lai trust gardainau. Server ma pani validate garchhau.
+Client lai trust gardainau. Server ma pani ek level ko validate garchhau.
 
 ```js
 body('name').notEmpty().isString().trim()
@@ -776,13 +776,13 @@ body('available').isBoolean()
 
 Invalid bhayo bhane `400` with clear error message.
 
-Frontend validation UX ko lagi ho (form empty nabhana). Backend validation security ko lagi ho (Postman/curl bata aako galat data pani rokcha).
+Frontend validation UX ko lagi ho (form empty nahos vanera). Backend validation security ko lagi ho (Postman/curl bata aako galat data pani rokcha).
 
 ---
 
 ### 31. CORS and Vite Proxy
 
-Browser le different origin (port) ma request block garna sakcha.
+Browser le different origin (port) ma request block garna sakcha. That's why we use cors() and Vite Proxy.
 
 Backend:
 
@@ -827,25 +827,7 @@ Proxy le development ma CORS jhanjhat kam garcha. Frontend short path use garcha
 
 Booking ahile frontend memory ma cha. Refresh garepachi booking list reset huncha. Yo intentional teaching boundary ho: pahila auth + car CRUD, pachi booking persistence.
 
-Server-side data refresh pachi pani bascha. Client-side state page reload sangai haraucha. Students lai yo farak bujhnu important cha.
-
----
-
-## Key Takeaways
-
-1. **React = components + state + props.** Data tala jancha, events mathi aauchan.
-2. **useEffect side effects ko lagi.** API call render pachi garne.
-3. **Service layer** le API logic component bata chhutyaucha.
-4. **Context** shared auth state (user) ko lagi useful cha.
-5. **JWT cookie** le login session rakhcha. Interceptor / localStorage token chahidaina.
-6. **`withCredentials: true`** le browser lai cookie pathaauna bhancha.
-7. **Express routes** le REST API expose garcha.
-8. **MVC** le backend code padhne ra badalne sajilo banaucha.
-9. **MongoDB + Mongoose** le data persist garcha.
-10. **Middleware** le cookie ko token verify garcha.
-11. **bcrypt** le password hash garcha.
-12. **Validation** server ma pani garne.
-13. **Frontend guard** UX ho. **Backend middleware** real security ho.
+Server-side data refresh pachi pani bascha. Client-side state page reload sangai haraucha.
 
 ---
 
