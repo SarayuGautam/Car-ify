@@ -1,6 +1,6 @@
 # Car-ify : React Learning Project
 
-Car-ify is a full-stack car rental demo. Students can browse cars, book them in the browser, register or log in, and add new cars through a protected API.
+Car-ify is a full-stack car rental demo project site. Students can browse cars, book them in the browser, register or log in, and add new cars through a protected API.
 
 Frontend uses React. Backend uses Express, MongoDB, and JWT.
 
@@ -84,7 +84,7 @@ Frontend runs on `http://localhost:5173` and proxies `/cars` and `/auth` to the 
 1. Open the site and browse cars.
 2. Sign up with name, email, and password (min 8 characters).
 3. Go to Admin, click Add Car, and create a car.
-4. Book a car from Home. Bookings stay in React state for this lesson.
+4. Book a car from Home.
 
 ---
 
@@ -92,7 +92,7 @@ Frontend runs on `http://localhost:5173` and proxies `/cars` and `/auth` to the 
 
 ---
 
-### 1. Component (Component bhaneko ke ho?)
+### 1. Component 
 
 Component euta reusable UI piece ho.
 
@@ -124,15 +124,15 @@ JSX HTML jastai dekhincha, tara JavaScript nai ho. Vite le JSX lai normal JavaSc
 - `className` use huncha, `class` hoina
 - `onClick` use huncha, `onclick` hoina
 - JavaScript expression `{}` bhitra lekhinchha
-- Self-closing tags: `<img />`, `<input />`
+- Self-closing tags banauna milcha: `<img />`, `<input />`
 
 ---
 
 ### 3. Props (Parent bata child ma data pathaune)
 
-Props component lai pathaune arguments hun. Props read-only hun. Child le props change garna mildaina.
+Props component lai pathaune arguments hun. Props read-only hunchan. Child le props change garna mildaina.
 
-**Yas project ma data flow:**
+**Yo project ma data flow:**
 
 ```
 App.jsx
@@ -147,7 +147,7 @@ Layout (Outlet matra)
 ```
 
 ```jsx
-// Parent le pass garcha
+// Parent le props pass garcha
 <CarCard key={car._id} car={car} addBooking={addBooking} />
 
 // Child le receive garcha
@@ -160,7 +160,7 @@ export default function CarCard({ car, addBooking }) {
 
 ### 4. useState (Component ko memory)
 
-`useState` le functional component ma state rakhna dincha. State change bhayo bhane React le component feri render garcha.
+`useState` le component ma state rakhna dincha. State change bhayo bhane React le feri component lai render garcha.
 
 | File | State | Kaam |
 | --- | --- | --- |
@@ -179,7 +179,7 @@ const [isModalOpen, setIsModalOpen] = useState(false)
 
 ### 5. useEffect (Side effects)
 
-`useEffect` render pachi chalne code ko lagi ho: API call, document title, timer, localStorage.
+`useEffect` render pachi chalne code ko lagi ho: API call, DOM manipulation, timer, localStorage.
 
 | Dependency | Behavior |
 | --- | --- |
@@ -220,17 +220,17 @@ useEffect(() => {
 
 | | useState | useEffect |
 | --- | --- | --- |
-| Purpose | Value remember garne | Render pachi extra kaam |
-| Re-render? | `setState` le re-render garcha | Afai re-render gardaina |
-| Use | forms, lists, toggles | API, title, listeners |
+| Purpose | Value remember garne | Render pachi extra kaam garne |
+| Re-render? | `setState` le re-render garcha | Afai re-render gardaina (renders only if setState is called inside it) |
+| Use | forms, lists, toggles | API, DOM, listeners |
 
 ---
 
 ### 6. Event Handling
 
-React ma event names camelCase hun: `onClick`, `onChange`, `onSubmit`.
+React ma event names camelCase ma lekhincha: `onClick`, `onChange`, `onSubmit`.
 
-Handler ma function pass garchhau, string hoina.
+Handler ma function pass garnu parcha.
 
 ```jsx
 <form onSubmit={handleFormSubmit}>
@@ -243,7 +243,7 @@ Handler ma function pass garchhau, string hoina.
 
 ### 7. Conditional Rendering
 
-Condition anusar UI dekhaune ya lukaaune.
+Condition anusar UI dekhaune ya lukaaune kam { } bhitra **&&** / **||** lekhera garincha.
 
 ```jsx
 {available && addBooking && <span onClick={openModal}>Book Now</span>}
@@ -257,7 +257,7 @@ Condition anusar UI dekhaune ya lukaaune.
 
 ### 8. Lists and Keys
 
-Array dekhauna `.map()` use garchhau. Pratyek item ko unique `key` chahinchha.
+Array dekhauna `.map()` use garchhau. Pratyek item ma unique `key` chahinchha.
 
 ```jsx
 {cars.map((car) => (
@@ -265,15 +265,13 @@ Array dekhauna `.map()` use garchhau. Pratyek item ko unique `key` chahinchha.
 ))}
 ```
 
-MongoDB le `_id` dincha. Purano mock data ma `id` huna sakcha. Yas project ma `car._id ?? car.id` use gariyeko cha.
-
 ---
 
 ### 9. Lifting State Up
 
 Dherai components lai eutai state chahiyo bhane, tyo state common parent ma rakhinchha.
 
-`cars` ra `bookings` `App.jsx` ma cha, kinaki Home, Admin, AddCarPage, ra MyBookings sabailai chahinchha.
+`cars` ra `bookings` ko state `App.jsx` ma cha, kinaki Home, Admin, AddCarPage, ra MyBookings sabailai tyo states chahinchha.
 
 ```
 App.jsx (state yahi cha)
@@ -286,13 +284,15 @@ App.jsx (state yahi cha)
 
 ---
 
-### 10. Data Flows Down, Events Flow Up
+### 10. Data Flows Down, Events Flow Up (IMPORTANT)
 
-Parent le data props bata tala pathaucha.
+Parent le data props bata tala pathaucha. 
 
 Child le callback call garera event mathi pathaucha.
 
-Example: `BookingModal` le `onBooking` call garcha, `App` le `bookings` update garcha.
+Example: `BookingModal` le `onBooking` call garcha (i.e event is being sent up), `App` le `bookings` update garcha (i.e ani props bata bookings data BookingModal ma pathaucha).
+
+This shows Event Up - Data Down. 
 
 ---
 
@@ -304,15 +304,15 @@ Prop drilling bhaneko: data lai dherai intermediate components bata pass garnu, 
 App -> Home -> CarGrid -> CarCard -> BookingModal
 ```
 
-Yo pattern clear huncha. Tara tree deep bhayo bhane noise badhcha.
+Props drilling pattern is clear for understanding and building systems. Tara components tree deep bhayo bhane data noise badhcha.
 
 ---
 
 ### 12. Context API (Shared state, prop drilling kam garna)
 
-Context le value lai tree ko beech ka components skip garera seedhai consumer samma pugaaucha.
+Context le - given value lai - tree ko beech ka components ma napathai (skip garera) - seedhai consumer component samma puryaucha.
 
-Yas project ma auth ko lagi Context use gariyeko cha.
+Yo project ma auth ko lagi Context use gariyeko cha.
 
 ```jsx
 // main.jsx
@@ -324,9 +324,9 @@ Yas project ma auth ko lagi Context use gariyeko cha.
 const { user, login, logout } = useAuth()
 ```
 
-`CarHeader`, `Login`, `Signup`, `Admin`, ra `AddCarPage` le auth state props chain bina use garchan.
+`CarHeader`, `Login`, `Signup`, `Admin`, ra `AddCarPage` le auth state - props pass gare bina nai - context through use garchan.
 
-**Kahile Context?** Prop 2-3 level samma ho bhane props nai thik. Dherai thau ma same data chahiyo (user/token jasto) bhane Context better.
+**Kahile Context use Garne?** Prop 2-3 level samma deep ho bhane props nai thik. Dherai thau ma same data chahiyo (user/token jasto) bhane Context better.
 
 ---
 
@@ -354,13 +354,17 @@ React Router le full page reload bina URL anusar component change garcha.
 </Routes>
 ```
 
-- `Link` : click le navigate
-- `useNavigate()` : function bhitra navigate
-- `Navigate` : condition anusar redirect (protected page)
+- `Link` : click garera navigate garna milcha
+- `useNavigate()` : function bhitra navigate garna milcha
+- `Navigate` : condition anusar redirect garna milcha (protected page)
 
 ---
 
 ### 14. Layout Route with Outlet
+
+Layout ra Outlet - Single Navigation Bar, different Screens type of UI Ko lagi use hunchan.
+
+This is also called Layout based architecture in React.
 
 `Layout` ma common UI (header) huncha. `<Outlet />` ma current page bascha.
 
@@ -379,7 +383,7 @@ export default function Layout() {
 
 ### 15. API Integration (axios)
 
-Frontend le backend sanga HTTP request pathaucha. Yas project ma `axios` use gariyeko cha.
+Frontend le backend lai HTTP request pathaucha. Yo project ma tyo kam ko lagi `axios` library use gariyeko cha.
 
 ```jsx
 // frontend/src/api/carApi.js
@@ -393,18 +397,18 @@ export const addNewCar = (newCar) => api.post('/', newCar)
 
 **axios ramro kina?**
 
-- JSON auto parse
-- error handling clear
-- interceptors (token attach garna sajilo)
-- timeout ra browser support
+- JSON lai auto parse garcha
+- error handling clear cha
+- interceptors chan (token attach garna sajilo huncha)
+- timeout ra browser support cha
 
-**Nepali:** API integration bhaneko React app le backend server sanga data linu/pathaaunu ho.
+API integration bhaneko React app le backend server sanga data linu/pathaaunu ho.
 
 ---
 
 ### 16. useEffect for Data Fetching
 
-Component mount huda data lina `useEffect` + `async/await` use garchhau.
+Component mount huda - server bata data lina `useEffect` + `async/await` use garincha.
 
 ```jsx
 useEffect(() => {
@@ -422,13 +426,13 @@ useEffect(() => {
 }, [])
 ```
 
-**Yaad rakhnus:** `useEffect` ko main callback nai `async` banaincha. Bhitra async function banayera call garchhau.
+**Yaad rakha:** `useEffect` ma sidhai async rakhna mildaina. Bhitra async function banayera ani call garchhau.
 
 ---
 
 ### 17. Async/Await
 
-Async code lai almost sequential jastai lekhna milcha.
+Async code lai almost sequential (synchronous) code jasari lekhna milcha. Tesko lagi async/await use huncha.
 
 ```jsx
 async function addCar(car) {
@@ -447,7 +451,7 @@ async function addCar(car) {
 
 ### 18. Loading and Error States
 
-User lai k bhairaheko cha bhanera bujhauna loading ra error state chahinchha.
+User lai - currently site ma k bhairaheko cha bhanera feedback dina - loading ra error state chahinchha.
 
 ```jsx
 {isLoading && <p>Loading cars...</p>}
@@ -464,15 +468,15 @@ User lai k bhairaheko cha bhanera bujhauna loading ra error state chahinchha.
 
 ### 19. Service Layer Pattern
 
-API call component bhitra narakhera `src/api/` ma rakhne.
+API call component bhitra narakhera `src/api/` ma rakhchau. Yesle garda:
 
-- UI component clean rahcha
+- UI component clean huncha
 - same API dherai thau bata call garna milcha
-- base URL / headers ek thau ma change huncha
+- base URL / headers ek thau ma change garda huncha
 
-Yas project ma:
+Yo project ma:
 
-- `carApi.js` : cars
+- `carApi.js` :  cars
 - `authApi.js` : login/register
 
 ---
