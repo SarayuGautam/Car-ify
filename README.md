@@ -514,7 +514,7 @@ const api = axios.create({
 
 `withCredentials: true` le browser lai bhancha: "yo request ma cookie pani pathau."
 
-**Nepali:** Cookie use garda token frontend storage ma rakhnu pardaina. Browser le cookie manage garcha. Tesaile interceptor unnecessary huncha.
+Cookie use garda token frontend storage ma rakhnu pardaina. Browser le cookie manage garcha. Tesaile interceptor unnecessary huncha.
 
 ---
 
@@ -556,7 +556,7 @@ if (isAuthLoading) return <p>Checking login...</p>
 if (!user) return <Navigate to="/login" replace />
 ```
 
-**Nepali:** Login nabhai Add Car page kholyo bhane login page ma pathaauchha. Yo frontend guard ho, UX ko lagi. Asli security backend middleware le garcha, kinaki cookie server ma verify huncha.
+Login nabhai Add Car page kholyo bhane login page ma pathaauchha. Yo frontend guard ho, UX ko lagi. Asli security backend middleware le garcha, kinaki cookie server ma verify huncha.
 
 ---
 
@@ -581,7 +581,7 @@ app.use('/cars', carRouter)
 app.listen(PORT)
 ```
 
-**Nepali:** Express le HTTP request lincha, route anusar controller call garcha, ani response pathaucha. `cookieParser` le request bata cookie padhna dincha. `credentials: true` le cookie cross-origin setup ma pani chalne banaucha.
+Express le HTTP request lincha, route anusar controller call garcha, ani response pathaucha. `cookieParser` le request bata cookie padhna dincha. `credentials: true` le cookie cross-origin setup ma pani chalne banaucha.
 
 ---
 
@@ -600,7 +600,7 @@ app.listen(PORT)
 
 REST ma resource (`cars`, `auth`) ra HTTP method le action bujhauchha.
 
-**Nepali:** GET le data lincha, POST le naya banaucha, PUT le update garcha, DELETE le hataucha. Auth routes le session (cookie) manage garcha.
+GET le data lincha, POST le naya banaucha, PUT le update garcha, DELETE le hataucha. Auth routes le session (cookie) manage garcha.
 
 ---
 
@@ -622,7 +622,7 @@ Request -> Route -> Middleware -> Controller -> Model -> MongoDB
                               Response (+ cookie set/clear huna sakcha)
 ```
 
-**Nepali:** MVC le code chhutyaucha. Route le path hercha, controller le flow hercha, model le database hercha. Pachi feature thapda kun file chalaune bhanera sajilo thaha huncha.
+MVC le code chhutyaucha. Route le path hercha, controller le flow hercha, model le database hercha. Pachi feature thapda kun file chalaune bhanera sajilo thaha huncha.
 
 ---
 
@@ -649,7 +649,7 @@ const carSchema = new mongoose.Schema({
 await mongoose.connect(process.env.MONGODB_URI)
 ```
 
-**Nepali:** Schema le document ko shape fix garcha. `required`, `trim`, `unique` jasta rules Mongoose le enforce garcha. Galat data database ma jana bata jachauchha.
+Schema le document ko shape fix garcha. `required`, `trim`, `unique` jasta rules Mongoose le enforce garcha. Galat data database ma jana bata jachauchha.
 
 ---
 
@@ -672,7 +672,7 @@ dotenv.config()
 const PORT = process.env.PORT || 3001
 ```
 
-**Nepali:** Database URL ra JWT secret alag-alag machine ma farak huna sakcha. `.env` le tyo local config rakhcha, code clean rahcha.
+Database URL ra JWT secret alag-alag machine ma farak huna sakcha. `.env` le tyo local config rakhcha, code clean rahcha.
 
 ---
 
@@ -704,7 +704,7 @@ export function authenticationMiddleware(req, res, next) {
 - `next()` call bhayo bhane agadi badcha
 - error response diyiyo bhane chain rokkincha
 
-**Nepali:** Middleware checkpoint jastai ho. Cookie ma valid token cha bhane request agadi badcha. Chaina bhane `401` pathaucha.
+Middleware checkpoint jastai ho. Cookie ma valid token cha bhane request agadi badcha. Chaina bhane `401` pathaucha.
 
 ---
 
@@ -736,7 +736,7 @@ jwt.sign({ _id: user._id, isAdmin: user.isAdmin }, process.env.JWT_SECRET, {
 })
 ```
 
-**Nepali:** Password har request ma pathaaunu pardaina. Ek choti login pachi cookie bascha. Frontend le token haatle header ma thapnu pani pardaina.
+Password har request ma pathaaunu pardaina. Ek choti login pachi cookie bascha. Frontend le token haatle header ma thapnu pani pardaina.
 
 ---
 
@@ -760,7 +760,7 @@ Login ma compare:
 const isValid = await bcrypt.compare(password, registeredUser.password)
 ```
 
-**Nepali:** Hash euta one-way transform ho. Database leak bhaye pani original password seedhai dekhidaina. Login garda plain password ra hash compare garchhau, hash reverse gardainau.
+Hash euta one-way transform ho. Database leak bhaye pani original password seedhai dekhidaina. Login garda plain password ra hash compare garchhau, hash reverse gardainau.
 
 ---
 
@@ -776,7 +776,7 @@ body('available').isBoolean()
 
 Invalid bhayo bhane `400` with clear error message.
 
-**Nepali:** Frontend validation UX ko lagi ho (form empty nabhana). Backend validation security ko lagi ho (Postman/curl bata aako galat data pani rokcha).
+Frontend validation UX ko lagi ho (form empty nabhana). Backend validation security ko lagi ho (Postman/curl bata aako galat data pani rokcha).
 
 ---
 
@@ -811,7 +811,7 @@ Frontend le `/cars` ra `/auth` call garcha. Vite le tyo request backend ma forwa
 
 **Cookie note:** Proxy use garda browser lai frontend ra API eutai origin jasto feel huncha, cookie set/send garna sajilo huncha. Direct backend URL call garda `withCredentials` + CORS credentials duitai milnu parchha.
 
-**Nepali:** Proxy le development ma CORS jhanjhat kam garcha. Frontend short path use garcha. Cookie auth ma proxy especially useful huncha.
+Proxy le development ma CORS jhanjhat kam garcha. Frontend short path use garcha. Cookie auth ma proxy especially useful huncha.
 
 ---
 
@@ -827,7 +827,7 @@ Frontend le `/cars` ra `/auth` call garcha. Vite le tyo request backend ma forwa
 
 Booking ahile frontend memory ma cha. Refresh garepachi booking list reset huncha. Yo intentional teaching boundary ho: pahila auth + car CRUD, pachi booking persistence.
 
-**Nepali:** Server-side data refresh pachi pani bascha. Client-side state page reload sangai haraucha. Students lai yo farak bujhnu important cha.
+Server-side data refresh pachi pani bascha. Client-side state page reload sangai haraucha. Students lai yo farak bujhnu important cha.
 
 ---
 
