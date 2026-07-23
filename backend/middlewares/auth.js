@@ -1,16 +1,14 @@
-import { verifyToken } from '../utils/auth.js'
+import { COOKIE_NAME, verifyToken } from '../utils/auth.js'
 
 export function authenticationMiddleware(req, res, next) {
-  const header = req.headers.authorization
+  const token = req.cookies?.[COOKIE_NAME]
 
-  if (!header || !header.startsWith('Bearer ')) {
+  if (!token) {
     return res.status(401).json({ error: 'You are not authenticated' })
   }
 
   try {
-    const token = header.split(' ')[1]
-    const decoded = verifyToken(token)
-    req.user = decoded
+    req.user = verifyToken(token)
     next()
   } catch {
     return res.status(401).json({ error: 'Invalid token' })

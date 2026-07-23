@@ -15,8 +15,8 @@ frontend/
     App.jsx                  Routes, car list state, booking state
     index.css                Tailwind theme
     api/
-      carApi.js              Car HTTP calls + auth token interceptor
-      authApi.js             Login and register HTTP calls
+      carApi.js              Car HTTP calls (cookie credentials)
+      authApi.js             Login, register, logout, me
     context/
       AuthContext.jsx        Shared auth state (user, login, logout)
     components/
@@ -389,7 +389,10 @@ Frontend le backend lai HTTP request pathaucha. Yo project ma tyo kam ko lagi `a
 // frontend/src/api/carApi.js
 import axios from 'axios'
 
-const api = axios.create({ baseURL: '/cars' })
+const api = axios.create({
+  baseURL: '/cars',
+  withCredentials: true,
+})
 
 export const getCars = () => api.get('/')
 export const addNewCar = (newCar) => api.post('/', newCar)
@@ -399,7 +402,7 @@ export const addNewCar = (newCar) => api.post('/', newCar)
 
 - JSON lai auto parse garcha
 - error handling clear cha
-- interceptors chan (token attach garna sajilo huncha)
+- `withCredentials: true` le cookie request sanga pathaucha
 - timeout ra browser support cha
 
 API integration bhaneko React app le backend server sanga data linu/pathaaunu ho.
@@ -481,24 +484,37 @@ Yo project ma:
 
 ---
 
-### 20. Axios Interceptor (Token auto attach)
+### 20. Cookies for Auth (localStorage / interceptor chahidaina)
 
-Protected route ma JWT pathaaunu parchha. Interceptor le every request ma token thapcha.
+Yo project ma JWT `httpOnly` cookie ma bascha.
+
+**Kina cookie?**
+
+- Browser le cookie aafai request sanga pathaucha
+- Frontend le `Authorization` header banairahanu pardaina
+- Axios interceptor pani chahidaina
+- `httpOnly` cookie JavaScript bata padhna mildaina, so XSS bata token chornu gahro huncha
+
+**localStorage sanga farak:**
+
+| | localStorage + Bearer header | httpOnly cookie |
+| --- | --- | --- |
+| Token kaha bascha | Browser storage (JS le padhna milcha) | Cookie (JS le padhna mildaina) |
+| Protected request | Header ma token thapnu parchha | Browser le cookie auto pathaucha |
+| Interceptor | Dherai choti chahinchha | Chahidaina |
+| Setup | Frontend ma jhanjhat | Backend le cookie set/clear garcha |
 
 ```jsx
-api.interceptors.request.use((config) => {
-  const raw = localStorage.getItem('carify-user')
-  if (raw) {
-    const user = JSON.parse(raw)
-    if (user?.token) {
-      config.headers.Authorization = `Bearer ${user.token}`
-    }
-  }
-  return config
+// frontend/src/api/carApi.js ra authApi.js
+const api = axios.create({
+  baseURL: '/cars', // athawa '/auth'
+  withCredentials: true,
 })
 ```
 
-**Nepali:** Interceptor bhaneko request/response huda bich ma chalne helper. Login pachi token localStorage ma bascha, ani car add garda auto header ma jancha.
+`withCredentials: true` le browser lai bhancha: "yo request ma cookie pani pathau."
+
+**Nepali:** Cookie use garda token frontend storage ma rakhnu pardaina. Browser le cookie manage garcha. Tesaile interceptor unnecessary huncha.
 
 ---
 
@@ -507,16 +523,28 @@ api.interceptors.request.use((config) => {
 Auth flow:
 
 1. User le signup/login garcha
-2. Backend le user data + JWT pathaucha
-3. Frontend le `localStorage` ma save garcha
-4. `AuthContext` le app bhari user state share garcha
-5. Logout le storage ra state clear garcha
+2. Backend le JWT cookie set garcha, ra user info JSON ma pathaucha
+3. `AuthContext` le user state rakhcha (name, email) - token hoina
+4. Page refresh huda `GET /auth/me` le cookie check garera user feri load garcha
+5. Logout le cookie clear garcha ra user state null banaucha
 
 ```jsx
 // AuthContext.jsx
+useEffect(() => {
+  async function loadUser() {
+    try {
+      const response = await getMe()
+      setUser(response.data.data)
+    } catch {
+      setUser(null)
+    }
+  }
+  loadUser()
+}, [])
+
 async function login(credentials) {
   const response = await loginUser(credentials)
-  saveUser(response.data.data)
+  setUser(response.data.data)
 }
 ```
 
@@ -524,12 +552,11 @@ Protected page example:
 
 ```jsx
 // AddCarPage.jsx
-if (!user) {
-  return <Navigate to="/login" replace />
-}
+if (isAuthLoading) return <p>Checking login...</p>
+if (!user) return <Navigate to="/login" replace />
 ```
 
-**Nepali:** Login nabhai Add Car page kholyo bhane login page ma pathaauchha. Yo frontend guard ho. Real security backend middleware le garcha.
+**Nepali:** Login nabhai Add Car page kholyo bhane login page ma pathaauchha. Yo frontend guard ho, UX ko lagi. Asli security backend middleware le garcha, kinaki cookie server ma verify huncha.
 
 ---
 
@@ -539,19 +566,22 @@ if (!user) {
 
 ### 22. Express Server
 
-Express Node.js ko web framework ho. Server banayera routes define garchhau.
+Express Node.js ko web framework ho. Yesle server banayera routes define garna sajilo banaucha.
 
 ```js
 // backend/app.js
 const app = express()
-app.use(cors())
+
+app.use(cors({ origin: 'http://localhost:5173', credentials: true }))
 app.use(express.json())
+app.use(cookieParser())
+
 app.use('/auth', authRouter)
 app.use('/cars', carRouter)
 app.listen(PORT)
 ```
 
-**Nepali:** Express le HTTP request lincha, route anusar controller call garcha, response pathaucha.
+**Nepali:** Express le HTTP request lincha, route anusar controller call garcha, ani response pathaucha. `cookieParser` le request bata cookie padhna dincha. `credentials: true` le cookie cross-origin setup ma pani chalne banaucha.
 
 ---
 
@@ -560,23 +590,27 @@ app.listen(PORT)
 | Method | Path | Auth? | Kaam |
 | --- | --- | --- | --- |
 | GET | `/cars` | No | Sabai cars |
-| POST | `/cars` | Yes | Naya car |
-| PUT | `/cars/:id` | Yes | Update car |
-| DELETE | `/cars/:id` | Yes | Delete car |
-| POST | `/auth/register` | No | Signup |
-| POST | `/auth/login` | No | Login |
+| POST | `/cars` | Yes (cookie) | Naya car |
+| PUT | `/cars/:id` | Yes (cookie) | Update car |
+| DELETE | `/cars/:id` | Yes (cookie) | Delete car |
+| POST | `/auth/register` | No | Signup + cookie set |
+| POST | `/auth/login` | No | Login + cookie set |
+| POST | `/auth/logout` | No | Cookie clear |
+| GET | `/auth/me` | Cookie | Current user |
 
-REST ma resource (`cars`) ra HTTP method le action bujhauchha.
+REST ma resource (`cars`, `auth`) ra HTTP method le action bujhauchha.
+
+**Nepali:** GET le data lincha, POST le naya banaucha, PUT le update garcha, DELETE le hataucha. Auth routes le session (cookie) manage garcha.
 
 ---
 
 ### 24. MVC Pattern (Model, View, Controller)
 
-Yas backend ma folders role anusar chhuttiyeka chan:
+Backend code role anusar chhuttiyeko cha:
 
 | Layer | Folder | Responsibility |
 | --- | --- | --- |
-| Route | `routes/` | URL + middleware + controller jodne |
+| Route | `routes/` | URL, middleware, controller jodne |
 | Controller | `controllers/` | Request/response handle |
 | Model | `models/` + `data/` | Database logic / schema |
 | View | React frontend | UI |
@@ -585,16 +619,16 @@ Yas backend ma folders role anusar chhuttiyeka chan:
 Request -> Route -> Middleware -> Controller -> Model -> MongoDB
                                  |
                                  v
-                              Response
+                              Response (+ cookie set/clear huna sakcha)
 ```
 
-**Nepali:** MVC le code chhutyaucha. Route le path hercha, controller le flow hercha, model le database hercha. Pachi change garna sajilo huncha.
+**Nepali:** MVC le code chhutyaucha. Route le path hercha, controller le flow hercha, model le database hercha. Pachi feature thapda kun file chalaune bhanera sajilo thaha huncha.
 
 ---
 
 ### 25. MongoDB and Mongoose
 
-MongoDB NoSQL database ho. Document JSON jastai store huncha.
+MongoDB NoSQL database ho. Data document (JSON jastai) rup ma store huncha.
 
 Mongoose le schema, validation, ra query helper dincha.
 
@@ -615,7 +649,7 @@ const carSchema = new mongoose.Schema({
 await mongoose.connect(process.env.MONGODB_URI)
 ```
 
-**Nepali:** Schema le document ko shape fix garcha. `required`, `trim`, `unique` jasta rules Mongoose le enforce garcha.
+**Nepali:** Schema le document ko shape fix garcha. `required`, `trim`, `unique` jasta rules Mongoose le enforce garcha. Galat data database ma jana bata jachauchha.
 
 ---
 
@@ -629,14 +663,16 @@ MONGODB_URI=mongodb://127.0.0.1:27017/carify
 JWT_SECRET=replace_with_a_long_random_string
 ```
 
-- `.env` git ma janna (`.gitignore`)
-- `.env.example` student lai template ho
+- `.env` git ma janna (`.gitignore` le block garcha)
+- `.env.example` student lai template ho (secret bina)
 
 ```js
 import dotenv from 'dotenv'
 dotenv.config()
 const PORT = process.env.PORT || 3001
 ```
+
+**Nepali:** Database URL ra JWT secret alag-alag machine ma farak huna sakcha. `.env` le tyo local config rakhcha, code clean rahcha.
 
 ---
 
@@ -645,21 +681,22 @@ const PORT = process.env.PORT || 3001
 Middleware request ra response ko bich ma chalne function ho.
 
 ```js
-app.use(cors())
+app.use(cors({ origin: 'http://localhost:5173', credentials: true }))
 app.use(express.json())
+app.use(cookieParser())
 app.use('/cars', carRouter)
 ```
 
-Custom auth middleware:
+Auth middleware cookie bata token padhcha:
 
 ```js
 // backend/middlewares/auth.js
 export function authenticationMiddleware(req, res, next) {
-  const header = req.headers.authorization
-  if (!header || !header.startsWith('Bearer ')) {
+  const token = req.cookies?.token
+  if (!token) {
     return res.status(401).json({ error: 'You are not authenticated' })
   }
-  req.user = verifyToken(header.split(' ')[1])
+  req.user = verifyToken(token)
   next()
 }
 ```
@@ -667,30 +704,39 @@ export function authenticationMiddleware(req, res, next) {
 - `next()` call bhayo bhane agadi badcha
 - error response diyiyo bhane chain rokkincha
 
-**Nepali:** Middleware checkpoint jastai ho. Token thik cha bhane agadi, chaina bhane 401.
+**Nepali:** Middleware checkpoint jastai ho. Cookie ma valid token cha bhane request agadi badcha. Chaina bhane `401` pathaucha.
 
 ---
 
-### 28. JWT Authentication
+### 28. JWT Authentication with Cookies
 
-JWT (JSON Web Token) login pachi server le dine signed string ho.
+JWT (JSON Web Token) login pachi server le banane signed string ho.
 
-Flow:
+Yo project ko flow:
 
 1. User login/register garcha
-2. Server le JWT banayera pathaucha
-3. Frontend le token save garcha
-4. Protected request ma `Authorization: Bearer <token>` pathaucha
-5. Middleware le token verify garcha
+2. Server le JWT banayera `httpOnly` cookie ma set garcha
+3. Browser le pachi ko request ma cookie auto pathaucha
+4. Middleware le cookie ko token verify garcha
+5. Logout ma server le cookie clear garcha
 
 ```js
 // backend/utils/auth.js
+res.cookie('token', token, {
+  httpOnly: true,
+  sameSite: 'lax',
+  maxAge: 30 * 24 * 60 * 60 * 1000,
+  path: '/',
+})
+```
+
+```js
 jwt.sign({ _id: user._id, isAdmin: user.isAdmin }, process.env.JWT_SECRET, {
   expiresIn: '30d',
 })
 ```
 
-**Nepali:** Password har request ma pathaaudainau. Ek choti login, ani token use.
+**Nepali:** Password har request ma pathaaunu pardaina. Ek choti login pachi cookie bascha. Frontend le token haatle header ma thapnu pani pardaina.
 
 ---
 
@@ -714,13 +760,13 @@ Login ma compare:
 const isValid = await bcrypt.compare(password, registeredUser.password)
 ```
 
-**Nepali:** Hash euta one-way transform ho. Database leak bhaye pani original password seedhai dekhidaina.
+**Nepali:** Hash euta one-way transform ho. Database leak bhaye pani original password seedhai dekhidaina. Login garda plain password ra hash compare garchhau, hash reverse gardainau.
 
 ---
 
 ### 30. Input Validation (express-validator)
 
-Client trust gardainau. Server ma pani validate garchhau.
+Client lai trust gardainau. Server ma pani validate garchhau.
 
 ```js
 body('name').notEmpty().isString().trim()
@@ -730,7 +776,7 @@ body('available').isBoolean()
 
 Invalid bhayo bhane `400` with clear error message.
 
-**Nepali:** Frontend validation UX ko lagi ho. Backend validation security ko lagi ho.
+**Nepali:** Frontend validation UX ko lagi ho (form empty nabhana). Backend validation security ko lagi ho (Postman/curl bata aako galat data pani rokcha).
 
 ---
 
@@ -738,10 +784,15 @@ Invalid bhayo bhane `400` with clear error message.
 
 Browser le different origin (port) ma request block garna sakcha.
 
-Backend ma:
+Backend:
 
 ```js
-app.use(cors())
+app.use(
+  cors({
+    origin: 'http://localhost:5173',
+    credentials: true,
+  }),
+)
 ```
 
 Dev ma Vite proxy:
@@ -756,22 +807,27 @@ server: {
 }
 ```
 
-Frontend le `/cars` call garcha. Vite le tyo request backend ma forward garcha.
+Frontend le `/cars` ra `/auth` call garcha. Vite le tyo request backend ma forward garcha.
 
-**Nepali:** Proxy le development ma CORS jhanjhat kam garcha. Frontend short path use garcha, backend port student le siddhai nadekhna pani huncha.
+**Cookie note:** Proxy use garda browser lai frontend ra API eutai origin jasto feel huncha, cookie set/send garna sajilo huncha. Direct backend URL call garda `withCredentials` + CORS credentials duitai milnu parchha.
+
+**Nepali:** Proxy le development ma CORS jhanjhat kam garcha. Frontend short path use garcha. Cookie auth ma proxy especially useful huncha.
 
 ---
 
-### 32. What is client-side vs server-side here?
+### 32. Client-side vs server-side (yo project ma)
 
-| Feature | Where it lives now |
+| Feature | Kaha bascha |
 | --- | --- |
 | Browse cars | Server (MongoDB) |
-| Add car | Server (protected) |
-| Login / Signup | Server (JWT) |
+| Add car | Server (cookie protected) |
+| Login / Signup / Logout | Server (JWT cookie) |
+| Current user (`/auth/me`) | Server (cookie check) |
 | Book / Cancel booking | Client React state only |
 
-Booking abhi frontend memory ma cha. Refresh garepachi booking list reset huncha. Yo intentional teaching boundary ho: auth + CRUD first, booking persistence pachi.
+Booking ahile frontend memory ma cha. Refresh garepachi booking list reset huncha. Yo intentional teaching boundary ho: pahila auth + car CRUD, pachi booking persistence.
+
+**Nepali:** Server-side data refresh pachi pani bascha. Client-side state page reload sangai haraucha. Students lai yo farak bujhnu important cha.
 
 ---
 
@@ -780,14 +836,16 @@ Booking abhi frontend memory ma cha. Refresh garepachi booking list reset huncha
 1. **React = components + state + props.** Data tala jancha, events mathi aauchan.
 2. **useEffect side effects ko lagi.** API call render pachi garne.
 3. **Service layer** le API logic component bata chhutyaucha.
-4. **Context** shared auth jasto global-ish state ko lagi useful cha.
-5. **Express routes** le REST API expose garcha.
-6. **MVC** le backend code padhne ra badalne sajilo banaucha.
-7. **MongoDB + Mongoose** le data persist garcha.
-8. **JWT + middleware** le protected actions guard garcha.
-9. **bcrypt** le password hash garcha.
-10. **Validation** server ma pani garne.
-11. **Frontend guard** UX ho; **backend middleware** real security ho.
+4. **Context** shared auth state (user) ko lagi useful cha.
+5. **JWT cookie** le login session rakhcha. Interceptor / localStorage token chahidaina.
+6. **`withCredentials: true`** le browser lai cookie pathaauna bhancha.
+7. **Express routes** le REST API expose garcha.
+8. **MVC** le backend code padhne ra badalne sajilo banaucha.
+9. **MongoDB + Mongoose** le data persist garcha.
+10. **Middleware** le cookie ko token verify garcha.
+11. **bcrypt** le password hash garcha.
+12. **Validation** server ma pani garne.
+13. **Frontend guard** UX ho. **Backend middleware** real security ho.
 
 ---
 

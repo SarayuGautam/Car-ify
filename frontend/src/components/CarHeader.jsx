@@ -6,8 +6,8 @@ export default function CarHeader() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
 
-  function handleLogout() {
-    logout()
+  async function handleLogout() {
+    await logout()
     navigate('/')
   }
 

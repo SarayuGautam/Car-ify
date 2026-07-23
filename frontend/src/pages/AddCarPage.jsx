@@ -5,10 +5,18 @@ import { useAuth } from '../context/AuthContext.jsx'
 
 export default function AddCarPage({ onAdd }) {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, isAuthLoading } = useAuth()
   const [carInfo, setCarInfo] = useState({})
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  if (isAuthLoading) {
+    return (
+      <main className='max-w-7xl mx-auto px-4 py-10'>
+        <p className='text-brand-charcoal'>Checking login...</p>
+      </main>
+    )
+  }
 
   if (!user) {
     return <Navigate to='/login' replace />
