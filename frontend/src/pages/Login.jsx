@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { CarButton } from '../components/CarButton.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
-export default function Login() {
+export default function Login({ onLogin }) {
   const navigate = useNavigate()
   const { login } = useAuth()
   const [form, setForm] = useState({ email: '', password: '' })
@@ -20,7 +20,8 @@ export default function Login() {
     setIsSubmitting(true)
 
     try {
-      await login(form)
+      const user = await login(form)
+      if (onLogin) onLogin(user)
       navigate('/admin')
     } catch (err) {
       setError(err.response?.data?.error || err.message || 'Login failed')

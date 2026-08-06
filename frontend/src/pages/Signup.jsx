@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { CarButton } from '../components/CarButton.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
-export default function Signup() {
+export default function Signup({ onSignup }) {
   const navigate = useNavigate()
   const { register } = useAuth()
   const [form, setForm] = useState({
@@ -24,7 +24,8 @@ export default function Signup() {
     setIsSubmitting(true)
 
     try {
-      await register(form)
+      const user = await register(form)
+      if (onSignup) onSignup(user)
       navigate('/admin')
     } catch (err) {
       setError(err.response?.data?.error || err.message || 'Signup failed')

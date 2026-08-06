@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 export default function BookingModal({ price, closeModal, onBooking }) {
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
+  const [error, setError] = useState('')
   const navigate = useNavigate()
 
   const startDate = new Date(start)
@@ -14,11 +15,19 @@ export default function BookingModal({ price, closeModal, onBooking }) {
       : 0
   const total = price * days
 
-  function handleBook() {
+  async function handleBook() {
     if (!start || !end || days <= 0) return
-    onBooking({ start, end, days, total })
-    closeModal()
-    navigate('/my-bookings')
+    setError('')
+    try {
+      await onBooking({ start, end, days, total })
+      closeModal()
+      navigate('/my-bookings')
+    } catch (err) {
+      const message =
+        err?.response?.data?.error ||
+        'Failed to create booking. Please try again.'
+      setError(message)
+    }
   }
 
   return (
@@ -93,6 +102,10 @@ export default function BookingModal({ price, closeModal, onBooking }) {
         >
           Book
         </button>
+
+        {error && (
+          <p className='mt-3 text-sm text-red-700'>{error}</p>
+        )}
       </div>
     </div>
   )

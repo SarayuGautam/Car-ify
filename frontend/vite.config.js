@@ -4,10 +4,4 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: {
-    proxy: {
-      '/cars': 'http://localhost:3001',
-      '/auth': 'http://localhost:3001',
-    },
-  },
 })

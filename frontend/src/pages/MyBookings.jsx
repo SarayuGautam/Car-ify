@@ -15,10 +15,10 @@ export default function MyBookings({ bookings, cancelBooking }) {
       ) : (
         <ul className='space-y-4'>
           {bookings.map((b, i) => {
-            const carId = b.car._id ?? b.car.id
+            const bookingId = b._id ?? b.id
             return (
               <li
-                key={`${carId}-${i}`}
+                key={`${bookingId}-${i}`}
                 className='border border-brand-charcoal/20 rounded-lg p-4 bg-white'
               >
                 <div className='flex justify-between items-center'>
@@ -34,7 +34,7 @@ export default function MyBookings({ bookings, cancelBooking }) {
                   </div>
                   <CarButton
                     data='Cancel Booking'
-                    onClick={() => cancelBooking(carId)}
+                    onClick={() => cancelBooking(bookingId)}
                   />
                 </div>
               </li>

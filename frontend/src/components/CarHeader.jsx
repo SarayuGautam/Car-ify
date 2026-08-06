@@ -2,9 +2,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import logo from '../assets/logo.svg'
 import { useAuth } from '../context/AuthContext.jsx'
 
-export default function CarHeader() {
+export default function CarHeader({ currentUser }) {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
+
+  const displayUser = currentUser || user
 
   async function handleLogout() {
     await logout()
@@ -74,6 +76,14 @@ export default function CarHeader() {
             </li>
             <li>
               <Link
+                to='/ai-recommend'
+                className='hover:text-brand-grey focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-grey rounded'
+              >
+                AI Recommendations
+              </Link>
+            </li>
+            <li>
+              <Link
                 to='/my-bookings'
                 className='hover:text-brand-grey focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-grey rounded'
               >
@@ -92,10 +102,10 @@ export default function CarHeader() {
         </div>
 
         <div className='flex items-baseline gap-4 ml-auto'>
-          {user ? (
+          {displayUser ? (
             <>
               <span className='text-brand-cream text-sm font-semibold'>
-                {user.name}
+                {displayUser.name}
               </span>
               <button
                 type='button'

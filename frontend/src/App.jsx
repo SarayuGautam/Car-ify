@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
+import { getMe } from './api/authApi.js'
+import { cancelBooking, createBooking, getBookings } from './api/bookingApi.js'
 import { addNewCar, getCars } from './api/carApi.js'
 import Layout from './components/Layout.jsx'
+import { ProtectedRoutes } from './components/ProtectedRoutes.jsx'
 import AddCarPage from './pages/AddCarPage.jsx'
 import Admin from './pages/Admin.jsx'
+import AIRecommendPage from './pages/AIRecommendPage.jsx'
 import Home from './pages/Home.jsx'
 import Login from './pages/Login.jsx'
 import MyBookings from './pages/MyBookings.jsx'
@@ -17,7 +21,9 @@ export default function App() {
   const [cars, setCars] = useState([])
   const [errors, setErrors] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [isAuthLoading, setIsAuthLoading] = useState(true)
   const [bookings, setBookings] = useState([])
+  const [currentUser, setCurrentUser] = useState(null)
 
   async function addCar(car) {
     setIsLoading(true)
@@ -35,27 +41,63 @@ export default function App() {
     }
   }
 
-  function addBooking(booking) {
-    setBookings((prev) => [...prev, booking])
-    setCars((prevCars) =>
-      prevCars.map((c) =>
-        carKey(c) === carKey(booking.car) ? { ...c, available: false } : c,
-      ),
-    )
+  async function handleCreateBooking(bookingInfo) {
+    try {
+      setErrors([])
+      const response = await createBooking({
+        carId: bookingInfo.car._id ?? bookingInfo.car.id,
+        start: bookingInfo.start,
+        end: bookingInfo.end,
+      })
+      const newBooking = response.data
+      setBookings((prev) => [...prev, newBooking])
+
+      setCars((prevCars) =>
+        prevCars.map((c) => {
+          if (carKey(c) === carKey(newBooking.car)) {
+            return { ...c, available: false }
+          }
+          return c
+        }),
+      )
+    } catch (error) {
+      setErrors((prev) => [...prev, error])
+      throw error
+    }
   }
 
-  function cancelBooking(carId) {
-    setBookings((prev) =>
-      prev.filter((b) => carKey(b.car) !== carId),
-    )
-    setCars((prevCars) =>
-      prevCars.map((c) =>
-        carKey(c) === carId ? { ...c, available: true } : c,
-      ),
-    )
+  async function handleCancelBooking(bookingId) {
+    try {
+      await cancelBooking(bookingId)
+      const target = bookings.find(
+        (b) => b._id === bookingId || String(b._id) === String(bookingId),
+      )
+      setBookings((prevBookings) =>
+        prevBookings.filter(
+          (b) => b._id !== bookingId && String(b._id) !== String(bookingId),
+        ),
+      )
+      const targetCarId = target?.car?._id ?? target?.car?.id
+      if (targetCarId) {
+        setCars((prevCars) =>
+          prevCars.map((c) => {
+            if (
+              c._id === target?.car?._id ||
+              String(c._id) === String(target?.car?._id) ||
+              c.id === targetCarId
+            ) {
+              return { ...c, available: true }
+            }
+            return c
+          }),
+        )
+      }
+    } catch (error) {
+      setErrors((prev) => [...prev, error])
+    }
   }
 
-  const availableCars = cars.filter((car) => car?.available).length
+  const availableCars = cars?.filter((car) => car?.available).length ?? 0
 
   useEffect(() => {
     document.title = `Car-ify | ${availableCars} cars available`
@@ -65,8 +107,12 @@ export default function App() {
     async function loadCars() {
       try {
         const response = await getCars()
-        const data = response.data
-        setCars(Array.isArray(data) ? data.filter(Boolean) : [])
+        const newCars = response.data
+        if (Array.isArray(newCars)) {
+          setCars(newCars.filter(Boolean))
+        } else {
+          setCars([])
+        }
       } catch (error) {
         setErrors((prev) => [...prev, error])
       } finally {
@@ -76,30 +122,95 @@ export default function App() {
     loadCars()
   }, [])
 
+  useEffect(() => {
+    async function loadCurrentUser() {
+      try {
+        const response = await getMe()
+        const user = response.data
+        setCurrentUser(user)
+      } catch {
+        setCurrentUser(null)
+      } finally {
+        setIsAuthLoading(false)
+      }
+    }
+    loadCurrentUser()
+  }, [])
+
+  useEffect(() => {
+    async function loadBookings() {
+      if (!currentUser) return
+      try {
+        const response = await getBookings()
+        const data = response.data
+        if (Array.isArray(data)) {
+          setBookings(data.filter(Boolean))
+        } else {
+          setBookings([])
+        }
+      } catch {
+        setBookings([])
+      }
+    }
+    loadBookings()
+  }, [currentUser])
+
   return (
     <Routes>
-      <Route element={<Layout />}>
+      <Route element={<Layout currentUser={currentUser} />}>
         <Route
           index
           element={
             <Home
               cars={cars}
-              addBooking={addBooking}
+              addBooking={handleCreateBooking}
               isLoading={isLoading}
               errors={errors}
             />
           }
         />
-        <Route path='add-car' element={<AddCarPage onAdd={addCar} />} />
+
         <Route
-          path='my-bookings'
+          path="ai-recommend"
           element={
-            <MyBookings bookings={bookings} cancelBooking={cancelBooking} />
+            <AIRecommendPage cars={cars} addBooking={handleCreateBooking} />
           }
         />
-        <Route path='admin' element={<Admin cars={cars} />} />
-        <Route path='login' element={<Login />} />
-        <Route path='signup' element={<Signup />} />
+
+        <Route
+          element={
+            <ProtectedRoutes
+              currentUser={currentUser}
+              isAuthLoading={isAuthLoading}
+              adminOnly={true}
+            />
+          }
+        >
+          <Route path="add-car" element={<AddCarPage onAdd={addCar} />} />
+          <Route path="admin" element={<Admin cars={cars} />} />
+        </Route>
+
+        <Route
+          element={
+            <ProtectedRoutes
+              currentUser={currentUser}
+              isAuthLoading={isAuthLoading}
+            />
+          }
+        >
+          <Route
+            path="my-bookings"
+            element={
+              <MyBookings
+                bookings={bookings}
+                cancelBooking={handleCancelBooking}
+              />
+            }
+          />
+        </Route>
+
+        <Route path="login" element={<Login onLogin={setCurrentUser} />} />
+        <Route path="signup" element={<Signup onSignup={setCurrentUser} />} />
       </Route>
     </Routes>
   )
